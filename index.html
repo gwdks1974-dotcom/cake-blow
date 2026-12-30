@@ -238,8 +238,8 @@ button.control:disabled {
   <h1>Happy Birthday, patiyaa! ❤️</h1>
 
   <p class="subtitle">
-    Close your eyes, make a wish<br>
-    and blow out your candles, baby.
+    Close your eyess, make a wishh<br>
+    and blow out your candles
   </p>
 
   <div class="cake-scene">
@@ -254,8 +254,7 @@ button.control:disabled {
   </button>
 
   <p id="status" aria-live="polite">
-    Allow microphone access and blow gently.<br>
-    You can also tap each candle.
+    Allow microphone access and blow gently.
   </p>
 
   <div class="love-message">
@@ -284,7 +283,7 @@ button.control:disabled {
     </p>
 
     <p>
-      Happy birthday, my everything. ❤️
+      Happy birthdayyyyy❤️
     </p>
 
     <button class="control" onclick="location.reload()">
@@ -314,7 +313,10 @@ let finished = false;
 for (let i = 0; i < 5; i++) {
   const candle = document.createElement("button");
   candle.className = "candle";
-  candle.setAttribute("aria-label", "Blow out candle " + (i + 1));
+  candle.setAttribute(
+    "aria-label", "Blow out candle " + (i + 1)
+  );
+
   candle.innerHTML = '<span class="flame"></span>';
 
   candle.addEventListener("click", () => {
@@ -350,6 +352,7 @@ function extinguish(candle) {
     }, 500);
 
     createHearts(25);
+
   } else {
     statusText.textContent =
       remaining + " candles left. Keep going, baby! ♡";
@@ -391,12 +394,20 @@ micButton.addEventListener("click", async () => {
       return;
     }
 
+    await audioContext.resume();
+
     const source =
       audioContext.createMediaStreamSource(stream);
 
     const analyser = audioContext.createAnalyser();
-    analyser.fftSize = 1024;
+    analyser.fftSize = 2048;
+
     source.connect(analyser);
+
+    const silentOutput = audioContext.createGain();
+    silentOutput.gain.value = 0;
+    analyser.connect(silentOutput);
+    silentOutput.connect(audioContext.destination);
 
     const data = new Uint8Array(analyser.fftSize);
 
@@ -419,8 +430,9 @@ micButton.addEventListener("click", async () => {
       const volume = Math.sqrt(sum / data.length);
       const now = Date.now();
 
-      if (volume > 0.045 && now - lastBlow > 250) {
+      if (volume > 0.012 && now - lastBlow > 200) {
         lastBlow = now;
+
         extinguish(
           document.querySelector(".candle:not(.out)")
         );
@@ -436,6 +448,8 @@ micButton.addEventListener("click", async () => {
   } catch (error) {
     stopMicrophone();
     micButton.disabled = false;
+    micButton.textContent = "🎙 Enable microphone";
+
     statusText.textContent =
       "Microphone unavailable. Tap the candles instead. ♡";
   }
