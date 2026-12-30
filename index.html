@@ -1,35 +1,466 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <title>Candle Blow</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/normalize/5.0.0/normalize.min.css"
-    />
-    <link rel="stylesheet" href="./style.css" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prefixfree/1.0.7/prefixfree.min.js"></script>
-  </head>
-  <body>
-    <div style="position:fixed; top:5%; left:0; width:100%; text-align:center; color:#b83260; font-family:cursive;">
-<h1>Happy Birthday, patiyaa! ❤️</h1>
-<p>Make a wish and blow out your candles!</p>
-<p>I love you alooottt my babyyy. ❤️</p>
-</div>
-    <div class="candle-count-display">
-      Candles on the Cake: <span id="candleCount">0</span>
-    </div>
-    <div class="cake">
-      <div class="plate"></div>
-      <div class="layer layer-bottom"></div>
-      <div class="layer layer-middle"></div>
-      <div class="layer layer-top"></div>
-      <div class="icing"></div>
-      <div class="drip drip1"></div>
-      <div class="drip drip2"></div>
-      <div class="drip drip3"></div>
-    </div>
-    <script src="script.js"></script>
-  </body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Happy Birthday, Patiyaa ❤️</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(
+    circle at top, #fff9fb, #f9dce7
+  );
+  color: #a33e60;
+  font-family: Georgia, serif;
+  text-align: center;
+  overflow-x: hidden;
+}
+
+main {
+  position: relative;
+  z-index: 1;
+  max-width: 620px;
+  margin: auto;
+  padding: 45px 20px;
+}
+
+h1 {
+  font-size: clamp(30px, 7vw, 48px);
+  font-weight: normal;
+  margin: 20px 0 12px;
+}
+
+.small-text {
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: #b66d85;
+}
+
+.subtitle {
+  font-style: italic;
+  line-height: 1.6;
+  color: #a66c80;
+}
+
+.cake-scene {
+  position: relative;
+  width: 280px;
+  height: 245px;
+  margin: 10px auto 20px;
+}
+
+.plate {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  width: 280px;
+  height: 27px;
+  background: #fff5f8;
+  border-radius: 50%;
+  box-shadow: 0 9px 20px #ab627633;
+}
+
+.cake-body {
+  position: absolute;
+  bottom: 27px;
+  left: 20px;
+  width: 240px;
+  height: 105px;
+  background: repeating-linear-gradient(
+    to bottom,
+    #d98ca6 0px,
+    #d98ca6 27px,
+    #ffd3df 27px,
+    #ffd3df 37px
+  );
+  border-radius: 24px 24px 30px 30px;
+  box-shadow: inset -10px -7px 20px #ae567544;
+}
+
+.icing {
+  position: absolute;
+  bottom: 108px;
+  left: 20px;
+  width: 240px;
+  height: 45px;
+  border-radius: 50%;
+  background: #ffe8ef;
+  box-shadow: 0 6px 0 #f7bfd1;
+}
+
+.candles {
+  position: absolute;
+  bottom: 130px;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 20px;
+}
+
+.candle {
+  position: relative;
+  width: 12px;
+  height: 50px;
+  border: none;
+  padding: 0;
+  border-radius: 5px;
+  cursor: pointer;
+  background: repeating-linear-gradient(
+    45deg,
+    #c44f78 0px,
+    #c44f78 7px,
+    #ffdae6 7px,
+    #ffdae6 12px
+  );
+}
+
+.flame {
+  position: absolute;
+  top: -29px;
+  left: -2px;
+  width: 16px;
+  height: 25px;
+  border-radius: 55% 55% 45% 45%;
+  background: linear-gradient(
+    #ffd778, #ff9c38
+  );
+  box-shadow: 0 0 18px #ffc85c;
+  transform-origin: bottom;
+  animation: flicker .5s infinite alternate;
+}
+
+.candle.out .flame {
+  opacity: 0;
+  animation: none;
+}
+
+@keyframes flicker {
+  from { transform: rotate(-5deg) scale(.95); }
+  to { transform: rotate(5deg) scale(1.08); }
+}
+
+button.control {
+  background: #b84e73;
+  color: white;
+  padding: 15px 24px;
+  border: none;
+  border-radius: 30px;
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  box-shadow: 0 5px 14px #b84e7333;
+}
+
+button.control:disabled {
+  opacity: .7;
+  cursor: default;
+}
+
+#status {
+  font-family: Arial, sans-serif;
+  font-size: 12px;
+  line-height: 1.6;
+  min-height: 40px;
+  margin: 15px 0;
+  color: #956075;
+}
+
+.love-message {
+  font-size: 23px;
+  font-style: italic;
+  line-height: 1.5;
+  margin-top: 20px;
+}
+
+.surprise {
+  background: #fff8fb;
+  border: 1px solid #efbfd0;
+  border-radius: 24px;
+  padding: 26px;
+  margin: 25px auto;
+  box-shadow: 0 8px 24px #b66d8522;
+  animation: reveal 1s ease;
+}
+
+.surprise h2 {
+  font-weight: normal;
+}
+
+.surprise p {
+  line-height: 1.8;
+}
+
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.heart {
+  position: fixed;
+  bottom: -40px;
+  pointer-events: none;
+  color: #dc91ac;
+  opacity: .45;
+  animation: floatUp linear infinite;
+}
+
+@keyframes floatUp {
+  from { transform: translateY(0) rotate(0deg); }
+  to { transform: translateY(-115vh) rotate(35deg); }
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heart { display: none; }
+  .flame, .surprise { animation: none; }
+}
+</style>
+</head>
+
+<body>
+
+<main>
+
+  <div class="small-text">
+    ♡ FOR MY FAVOURITE PERSON ♡
+  </div>
+
+  <h1>Happy Birthday, patiyaa! ❤️</h1>
+
+  <p class="subtitle">
+    Close your eyes, make a wish<br>
+    and blow out your candles, baby.
+  </p>
+
+  <div class="cake-scene">
+    <div class="plate"></div>
+    <div class="cake-body"></div>
+    <div class="icing"></div>
+    <div class="candles" id="candles"></div>
+  </div>
+
+  <button class="control" id="micButton">
+    🎙 Enable microphone
+  </button>
+
+  <p id="status" aria-live="polite">
+    Allow microphone access and blow gently.<br>
+    You can also tap each candle.
+  </p>
+
+  <div class="love-message">
+    I love you alooottt my babyyy. ❤️
+  </div>
+
+  <section class="surprise" id="surprise" hidden>
+
+    <div style="font-size:40px">💌</div>
+
+    <h2>My wish is you, baby.</h2>
+
+    <p>
+      I hope this year brings you all the happiness
+      you deserve.
+    </p>
+
+    <p>
+      Thank you for being my favourite person,
+      my happiness and my safe place.
+    </p>
+
+    <p>
+      Here's to more memories, more laughter,
+      more adventures and endless love together.
+    </p>
+
+    <p>
+      Happy birthday, my everything. ❤️
+    </p>
+
+    <button class="control" onclick="location.reload()">
+      Make another wish ♡
+    </button>
+
+  </section>
+
+  <p class="small-text" style="margin-top:30px">
+    FOREVER &amp; ALWAYS ♡
+  </p>
+
+</main>
+
+<script>
+const container = document.getElementById("candles");
+const statusText = document.getElementById("status");
+const micButton = document.getElementById("micButton");
+const surprise = document.getElementById("surprise");
+
+let stream;
+let audioContext;
+let frame;
+let lastBlow = 0;
+let finished = false;
+
+for (let i = 0; i < 5; i++) {
+  const candle = document.createElement("button");
+  candle.className = "candle";
+  candle.setAttribute("aria-label", "Blow out candle " + (i + 1));
+  candle.innerHTML = '<span class="flame"></span>';
+
+  candle.addEventListener("click", () => {
+    extinguish(candle);
+  });
+
+  container.appendChild(candle);
+}
+
+function extinguish(candle) {
+  if (!candle || candle.classList.contains("out")) return;
+
+  candle.classList.add("out");
+  candle.disabled = true;
+
+  const remaining = document.querySelectorAll(
+    ".candle:not(.out)"
+  ).length;
+
+  if (remaining === 0) {
+    finished = true;
+    stopMicrophone();
+
+    micButton.hidden = true;
+    statusText.textContent = "Your wish has been made! ✨";
+    surprise.hidden = false;
+
+    setTimeout(() => {
+      surprise.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+      });
+    }, 500);
+
+    createHearts(25);
+  } else {
+    statusText.textContent =
+      remaining + " candles left. Keep going, baby! ♡";
+  }
+}
+
+function stopMicrophone() {
+  cancelAnimationFrame(frame);
+
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+  }
+
+  if (audioContext && audioContext.state !== "closed") {
+    audioContext.close().catch(() => {});
+  }
+}
+
+micButton.addEventListener("click", async () => {
+  micButton.disabled = true;
+
+  try {
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
+
+    audioContext = new AudioContextClass();
+    await audioContext.resume();
+
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false
+      }
+    });
+
+    if (finished) {
+      stopMicrophone();
+      return;
+    }
+
+    const source =
+      audioContext.createMediaStreamSource(stream);
+
+    const analyser = audioContext.createAnalyser();
+    analyser.fftSize = 1024;
+    source.connect(analyser);
+
+    const data = new Uint8Array(analyser.fftSize);
+
+    micButton.textContent = "🎙 Microphone is ready!";
+    statusText.textContent =
+      "Make a wish and blow your candles out!";
+
+    function listen() {
+      if (finished) return;
+
+      analyser.getByteTimeDomainData(data);
+
+      let sum = 0;
+
+      for (let i = 0; i < data.length; i++) {
+        const value = (data[i] - 128) / 128;
+        sum += value * value;
+      }
+
+      const volume = Math.sqrt(sum / data.length);
+      const now = Date.now();
+
+      if (volume > 0.045 && now - lastBlow > 250) {
+        lastBlow = now;
+        extinguish(
+          document.querySelector(".candle:not(.out)")
+        );
+      }
+
+      if (!finished) {
+        frame = requestAnimationFrame(listen);
+      }
+    }
+
+    listen();
+
+  } catch (error) {
+    stopMicrophone();
+    micButton.disabled = false;
+    statusText.textContent =
+      "Microphone unavailable. Tap the candles instead. ♡";
+  }
+});
+
+function createHearts(count) {
+  for (let i = 0; i < count; i++) {
+    const heart = document.createElement("span");
+
+    heart.className = "heart";
+    heart.textContent = "♡";
+    heart.style.left = Math.random() * 100 + "vw";
+    heart.style.fontSize = 15 + Math.random() * 25 + "px";
+    heart.style.animationDuration =
+      6 + Math.random() * 9 + "s";
+    heart.style.animationDelay =
+      Math.random() * -10 + "s";
+
+    document.body.appendChild(heart);
+  }
+}
+
+createHearts(18);
+window.addEventListener("pagehide", stopMicrophone);
+</script>
+
+</body>
 </html>
