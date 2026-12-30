@@ -13,9 +13,7 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: radial-gradient(
-    circle at top, #fff9fb, #f9dce7
-  );
+  background: radial-gradient(circle at top, #fff9fb, #f9dce7);
   color: #a33e60;
   font-family: Georgia, serif;
   text-align: center;
@@ -100,7 +98,6 @@ h1 {
   width: 100%;
   display: flex;
   justify-content: center;
-  align-items: flex-end;
   gap: 20px;
 }
 
@@ -128,9 +125,7 @@ h1 {
   width: 16px;
   height: 25px;
   border-radius: 55% 55% 45% 45%;
-  background: linear-gradient(
-    #ffd778, #ff9c38
-  );
+  background: linear-gradient(#ffd778, #ff9c38);
   box-shadow: 0 0 18px #ffc85c;
   transform-origin: bottom;
   animation: flicker .5s infinite alternate;
@@ -170,6 +165,22 @@ button.control:disabled {
   min-height: 40px;
   margin: 15px 0;
   color: #956075;
+}
+
+.sound-meter {
+  width: 140px;
+  height: 5px;
+  border-radius: 10px;
+  background: #ecd0d9;
+  margin: 12px auto;
+  overflow: hidden;
+}
+
+#soundLevel {
+  height: 100%;
+  width: 0%;
+  background: #b84e73;
+  border-radius: 10px;
 }
 
 .love-message {
@@ -253,19 +264,23 @@ button.control:disabled {
     🎙 Enable microphone
   </button>
 
+  <div class="sound-meter" id="meter" hidden>
+    <div id="soundLevel"></div>
+  </div>
+
   <p id="status" aria-live="polite">
     Allow microphone access and blow gently.
   </p>
 
   <div class="love-message">
-    I love you alooottt my babyyy. ❤️
+    I love you alooottt. ❤️
   </div>
 
   <section class="surprise" id="surprise" hidden>
 
     <div style="font-size:40px">💌</div>
 
-    <h2>My wish is you, baby.</h2>
+    <h2>My wish is you. ❤️</h2>
 
     <p>
       I hope this year brings you all the happiness
@@ -303,6 +318,8 @@ const container = document.getElementById("candles");
 const statusText = document.getElementById("status");
 const micButton = document.getElementById("micButton");
 const surprise = document.getElementById("surprise");
+const meter = document.getElementById("meter");
+const soundLevel = document.getElementById("soundLevel");
 
 let stream;
 let audioContext;
@@ -313,10 +330,7 @@ let finished = false;
 for (let i = 0; i < 5; i++) {
   const candle = document.createElement("button");
   candle.className = "candle";
-  candle.setAttribute(
-    "aria-label", "Blow out candle " + (i + 1)
-  );
-
+  candle.setAttribute("aria-label", "Candle " + (i + 1));
   candle.innerHTML = '<span class="flame"></span>';
 
   candle.addEventListener("click", () => {
@@ -341,6 +355,7 @@ function extinguish(candle) {
     stopMicrophone();
 
     micButton.hidden = true;
+    meter.hidden = true;
     statusText.textContent = "Your wish has been made! ✨";
     surprise.hidden = false;
 
@@ -355,7 +370,7 @@ function extinguish(candle) {
 
   } else {
     statusText.textContent =
-      remaining + " candles left. Keep going, baby! ♡";
+      remaining + " candles left. Keep going! ♡";
   }
 }
 
@@ -372,7 +387,9 @@ function stopMicrophone() {
 }
 
 micButton.addEventListener("click", async () => {
+
   micButton.disabled = true;
+  micButton.textContent = "Connecting...";
 
   try {
     const AudioContextClass =
@@ -400,43 +417,83 @@ micButton.addEventListener("click", async () => {
       audioContext.createMediaStreamSource(stream);
 
     const analyser = audioContext.createAnalyser();
-    analyser.fftSize = 2048;
+    analyser.fftSize = 1024;
 
     source.connect(analyser);
 
     const silentOutput = audioContext.createGain();
     silentOutput.gain.value = 0;
+
     analyser.connect(silentOutput);
     silentOutput.connect(audioContext.destination);
 
-    const data = new Uint8Array(analyser.fftSize);
+    const data = new Float32Array(analyser.fftSize);
 
-    micButton.textContent = "🎙 Microphone is ready!";
+    let calibrationStart = performance.now();
+    let samples = [];
+    let threshold = 0.003;
+    let calibrated = false;
+
+    meter.hidden = false;
+    micButton.textContent = "🎙 Microphone connected";
     statusText.textContent =
-      "Make a wish and blow your candles out!";
+      "Stay quiet for a second...";
 
     function listen() {
+
       if (finished) return;
 
-      analyser.getByteTimeDomainData(data);
+      analyser.getFloatTimeDomainData(data);
 
       let sum = 0;
 
       for (let i = 0; i < data.length; i++) {
-        const value = (data[i] - 128) / 128;
-        sum += value * value;
+        sum += data[i] * data[i];
       }
 
       const volume = Math.sqrt(sum / data.length);
-      const now = Date.now();
+      const now = performance.now();
 
-      if (volume > 0.012 && now - lastBlow > 200) {
+      if (!calibrated) {
+
+        samples.push(volume);
+
+        if (now - calibrationStart > 1200) {
+
+          samples.sort((a, b) => a - b);
+
+          const background =
+            samples[Math.floor(samples.length / 2)] || 0;
+
+          threshold = Math.max(
+            0.002,
+            background * 1.8 + 0.001
+          );
+
+          calibrated = true;
+
+          micButton.textContent = "🎙 Listening...";
+          statusText.textContent =
+            "Make a wish and blow out your candles!";
+        }
+
+      } else if (
+        volume > threshold &&
+        now - lastBlow > 200
+      ) {
+
         lastBlow = now;
 
         extinguish(
           document.querySelector(".candle:not(.out)")
         );
       }
+
+      const level = Math.min(
+        100, (volume / threshold) * 70
+      );
+
+      soundLevel.style.width = level + "%";
 
       if (!finished) {
         frame = requestAnimationFrame(listen);
@@ -446,17 +503,22 @@ micButton.addEventListener("click", async () => {
     listen();
 
   } catch (error) {
+
     stopMicrophone();
+
     micButton.disabled = false;
     micButton.textContent = "🎙 Enable microphone";
+    meter.hidden = true;
 
     statusText.textContent =
-      "Microphone unavailable. Tap the candles instead. ♡";
+      "Microphone unavailable. Allow microphone access or tap the candles.";
   }
 });
 
 function createHearts(count) {
+
   for (let i = 0; i < count; i++) {
+
     const heart = document.createElement("span");
 
     heart.className = "heart";
